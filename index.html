@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TaskFlow – Kanban Board</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="app-title">TaskFlow</h1>
+    <form class="task-form" id="task-form">
+      <input class="task-input" type="text" placeholder="What needs doing?" aria-label="Task title">
+      <select class="priority-select" aria-label="Priority">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+      <button class="add-btn" type="submit">Add task</button>
+    </form>
+  </header>
+
+  <main class="board">
+    <section class="column" id="todo">
+      <h2 class="column-title">To Do <span class="count">(3)</span></h2>
+      <div class="column-body">
+        <article class="task-card">
+          <h3 class="task-title">Design login page</h3>
+          <div class="task-meta">
+            <span class="priority priority-high">High</span>
+            <time class="due-date" datetime="2026-12-05">Due 5 Dec</time>
+          </div>
+        </article>
+        <article class="task-card">
+          <h3 class="task-title">Write project README</h3>
+          <div class="task-meta">
+            <span class="priority priority-low">Low</span>
+            <time class="due-date" datetime="2026-12-08">Due 8 Dec</time>
+          </div>
+        </article>
+        <article class="task-card">
+          <h3 class="task-title">Plan sprint backlog</h3>
+          <div class="task-meta">
+            <span class="priority priority-medium">Medium</span>
+            <time class="due-date" datetime="2026-12-06">Due 6 Dec</time>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="column" id="in-progress">
+      <h2 class="column-title">In Progress <span class="count">(2)</span></h2>
+      <div class="column-body">
+        <article class="task-card">
+          <h3 class="task-title">Build Kanban layout</h3>
+          <div class="task-meta">
+            <span class="priority priority-high">High</span>
+            <time class="due-date" datetime="2026-12-03">Due 3 Dec</time>
+          </div>
+        </article>
+        <article class="task-card">
+          <h3 class="task-title">Choose colour palette</h3>
+          <div class="task-meta">
+            <span class="priority priority-medium">Medium</span>
+            <time class="due-date" datetime="2026-12-04">Due 4 Dec</time>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="column" id="done">
+      <h2 class="column-title">Done <span class="count">(1)</span></h2>
+      <div class="column-body">
+        <article class="task-card">
+          <h3 class="task-title">Set up Git repository</h3>
+          <div class="task-meta">
+            <span class="priority priority-low">Low</span>
+            <time class="due-date" datetime="2026-11-28">Due 28 Nov</time>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

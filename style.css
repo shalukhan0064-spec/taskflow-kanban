@@ -1,0 +1,159 @@
+:root {
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --column-bg: #e2e7f0;
+  --text: #1c2333;
+  --muted: #5d6679;
+  --border: #cfd6e3;
+  --accent: #2f5bea;
+  --accent-dark: #2447c0;
+
+  --priority-high-bg: #fde4e4;
+  --priority-high-text: #b42318;
+  --priority-medium-bg: #fff1d6;
+  --priority-medium-text: #9a5b00;
+  --priority-low-bg: #dcf5e4;
+  --priority-low-text: #1d7a3e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 2rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.task-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.task-input,
+.priority-select,
+.add-btn {
+  font: inherit;
+  padding: 0.55rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.task-input { min-width: 16rem; }
+
+.add-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-btn:hover { background: var(--accent-dark); }
+
+.task-input:focus-visible,
+.priority-select:focus-visible,
+.add-btn:focus-visible {
+  outline: 3px solid rgba(47, 91, 234, 0.4);
+  outline-offset: 1px;
+}
+
+/* Board */
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.column {
+  background: var(--column-bg);
+  border-radius: 10px;
+  padding: 1rem;
+  min-height: 24rem;
+}
+
+.column-title {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+
+.count {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.column-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Task card */
+.task-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 1px 2px rgba(28, 35, 51, 0.08);
+}
+
+.task-title {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.due-date { color: var(--muted); }
+
+/* Priority labels */
+.priority {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.priority-high   { background: var(--priority-high-bg);   color: var(--priority-high-text); }
+.priority-medium { background: var(--priority-medium-bg); color: var(--priority-medium-text); }
+.priority-low    { background: var(--priority-low-bg);    color: var(--priority-low-text); }
+
+/* Stretch goal: stack columns on narrow screens */
+@media (max-width: 700px) {
+  .board {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+  .app-header { padding: 1rem; }
+  .task-input { min-width: 0; flex: 1 1 100%; }
+  .column { min-height: 12rem; }
+}
