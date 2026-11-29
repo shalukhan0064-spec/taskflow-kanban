@@ -158,4 +158,22 @@ board.addEventListener('dblclick', function (event) {
   }
 });
 
+// Dark / light mode
+const themeToggle = document.getElementById('theme-toggle');
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeToggle.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+}
+
+themeToggle.addEventListener('click', function () {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try {
+    localStorage.setItem('theme', next);
+  } catch (e) {} // storage may be blocked; the toggle still works
+});
+
+applyTheme(document.documentElement.dataset.theme || 'light');
+
 render();
