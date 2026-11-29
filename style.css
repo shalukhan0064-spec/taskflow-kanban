@@ -57,12 +57,20 @@ body {
   padding: 1rem 2rem;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+  transition: background 0.2s, border-color 0.2s;
 }
 
 .app-title {
   margin: 0;
   font-size: 1.5rem;
   letter-spacing: -0.02em;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .task-form {
@@ -73,8 +81,7 @@ body {
 
 .task-input,
 .priority-select,
-.add-btn,
-.theme-toggle {
+.add-btn {
   font: inherit;
   padding: 0.55rem 0.8rem;
   border-radius: 6px;
@@ -82,17 +89,9 @@ body {
 }
 
 .task-input,
-.priority-select,
-.theme-toggle {
+.priority-select {
   background: var(--surface);
   color: var(--text);
-}
-
-.theme-toggle { cursor: pointer; }
-.theme-toggle:hover { background: var(--column-bg); }
-.theme-toggle:focus-visible {
-  outline: 3px solid rgba(47, 91, 234, 0.4);
-  outline-offset: 1px;
 }
 
 .task-input { min-width: 16rem; }
@@ -109,9 +108,43 @@ body {
 
 .task-input:focus-visible,
 .priority-select:focus-visible,
-.add-btn:focus-visible {
-  outline: 3px solid rgba(47, 91, 234, 0.4);
-  outline-offset: 1px;
+.add-btn:focus-visible,
+.theme-toggle:focus-visible {
+  outline: 3px solid rgba(79, 120, 245, 0.45);
+  outline-offset: 2px;
+}
+
+/* Theme toggle button */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform 0.15s, box-shadow 0.15s, background 0.2s, border-color 0.2s;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
+}
+
+.theme-toggle:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-icon {
+  font-size: 1.15rem;
+  line-height: 1;
 }
 
 /* Board */
@@ -129,6 +162,7 @@ body {
   border-radius: 10px;
   padding: 1rem;
   min-height: 24rem;
+  transition: background 0.2s;
 }
 
 .column-title {
@@ -147,19 +181,28 @@ body {
   gap: 0.75rem;
 }
 
+.column-body:empty::before {
+  content: "No tasks here";
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 0.5rem 0.25rem;
+}
+
 /* Task card */
 .task-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.85rem 1rem;
-  box-shadow: 0 1px 2px rgba(28, 35, 51, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: background 0.2s, border-color 0.2s;
 }
 
 .task-title {
   margin: 0 0 0.6rem;
   font-size: 1rem;
   font-weight: 600;
+  cursor: text;
 }
 
 .task-meta {
@@ -183,18 +226,7 @@ body {
 .priority-medium { background: var(--priority-medium-bg); color: var(--priority-medium-text); }
 .priority-low    { background: var(--priority-low-bg);    color: var(--priority-low-text); }
 
-/* Stretch goal: stack columns on narrow screens */
-@media (max-width: 700px) {
-  .board {
-    grid-template-columns: 1fr;
-    padding: 1rem;
-  }
-  .app-header { padding: 1rem; }
-  .task-input { min-width: 0; flex: 1 1 100%; }
-  .column { min-height: 12rem; }
-}
-
-/* Week 2: card actions and empty state */
+/* Card actions */
 .task-actions {
   display: flex;
   gap: 0.4rem;
@@ -223,7 +255,7 @@ body {
 }
 
 .action-btn:focus-visible {
-  outline: 3px solid rgba(47, 91, 234, 0.4);
+  outline: 3px solid rgba(79, 120, 245, 0.45);
   outline-offset: 1px;
 }
 
@@ -232,11 +264,15 @@ body {
   color: var(--priority-high-text);
 }
 
-.task-title { cursor: text; }
-
-.column-body:empty::before {
-  content: "No tasks here";
-  color: var(--muted);
-  font-size: 0.9rem;
-  padding: 0.5rem 0.25rem;
+/* Stretch goal: stack columns on narrow screens */
+@media (max-width: 700px) {
+  .board {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+  .app-header { padding: 1rem; }
+  .header-actions { width: 100%; }
+  .task-form { width: 100%; }
+  .task-input { min-width: 0; flex: 1 1 100%; }
+  .column { min-height: 12rem; }
 }
