@@ -160,10 +160,21 @@ board.addEventListener('dblclick', function (event) {
 
 // Dark / light mode
 const themeToggle = document.getElementById('theme-toggle');
+const toggleIcon = document.getElementById('toggle-icon');
+const toggleLabel = document.getElementById('toggle-label');
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  themeToggle.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+  // The button shows the mode you will switch TO
+  if (theme === 'dark') {
+    toggleIcon.textContent = '☀️';
+    toggleLabel.textContent = 'Light';
+    themeToggle.setAttribute('aria-label', 'Switch to light mode');
+  } else {
+    toggleIcon.textContent = '🌙';
+    toggleLabel.textContent = 'Dark';
+    themeToggle.setAttribute('aria-label', 'Switch to dark mode');
+  }
 }
 
 themeToggle.addEventListener('click', function () {
