@@ -157,3 +157,50 @@ body {
   .task-input { min-width: 0; flex: 1 1 100%; }
   .column { min-height: 12rem; }
 }
+
+/* Week 2: card actions and empty state */
+.task-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.action-btn {
+  font: inherit;
+  font-size: 0.9rem;
+  min-width: 2.2rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.action-btn:hover:not(:disabled) { background: var(--column-bg); }
+
+.action-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.action-btn:focus-visible {
+  outline: 3px solid rgba(47, 91, 234, 0.4);
+  outline-offset: 1px;
+}
+
+.action-delete {
+  margin-left: auto;
+  color: var(--priority-high-text);
+}
+
+.task-title { cursor: text; }
+
+.column-body:empty::before {
+  content: "No tasks here";
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 0.5rem 0.25rem;
+}
