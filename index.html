@@ -19,16 +19,23 @@
 <body>
   <header class="app-header">
     <h1 class="app-title">TaskFlow</h1>
-    <form class="task-form" id="task-form">
-      <input class="task-input" id="task-input" type="text" placeholder="What needs doing?" aria-label="Task title">
-      <select class="priority-select" id="priority-select" aria-label="Priority">
-        <option value="low">Low</option>
-        <option value="medium" selected>Medium</option>
-        <option value="high">High</option>
-      </select>
-      <button class="add-btn" type="submit">Add task</button>
-    </form>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour theme">🌙 Dark</button>
+
+    <div class="header-actions">
+      <form class="task-form" id="task-form">
+        <input class="task-input" id="task-input" type="text" placeholder="What needs doing?" aria-label="Task title">
+        <select class="priority-select" id="priority-select" aria-label="Priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+        <button class="add-btn" type="submit">Add task</button>
+      </form>
+
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">
+        <span class="toggle-icon" id="toggle-icon">🌙</span>
+        <span class="toggle-label" id="toggle-label">Dark</span>
+      </button>
+    </div>
   </header>
 
   <main class="board" id="board">
