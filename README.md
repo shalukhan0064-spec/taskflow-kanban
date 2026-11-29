@@ -21,3 +21,6 @@ Open `index.html` in your browser.
 ## Progress
 - Week 1: static layout with HTML and CSS Grid
 - Week 2: add, move and delete tasks with JavaScript
+
+## Theme
+- Dark / light mode toggle in the header (remembers your choice, defaults to your device setting)

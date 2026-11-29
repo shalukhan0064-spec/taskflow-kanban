@@ -16,6 +16,26 @@
   --priority-low-text: #1d7a3e;
 }
 
+/* Dark theme: same variable names, different values */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161f;
+  --surface: #1b2130;
+  --column-bg: #232a3b;
+  --text: #e7eaf2;
+  --muted: #9aa3b8;
+  --border: #333c52;
+  --accent: #4f78f5;
+  --accent-dark: #3f63d6;
+
+  --priority-high-bg: #4a2024;
+  --priority-high-text: #ff9a94;
+  --priority-medium-bg: #4a3a14;
+  --priority-medium-text: #ffcf7a;
+  --priority-low-bg: #17382a;
+  --priority-low-text: #7fdca0;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -24,6 +44,7 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.4;
+  transition: background 0.2s, color 0.2s;
 }
 
 /* Header */
@@ -52,11 +73,26 @@ body {
 
 .task-input,
 .priority-select,
-.add-btn {
+.add-btn,
+.theme-toggle {
   font: inherit;
   padding: 0.55rem 0.8rem;
   border-radius: 6px;
   border: 1px solid var(--border);
+}
+
+.task-input,
+.priority-select,
+.theme-toggle {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.theme-toggle { cursor: pointer; }
+.theme-toggle:hover { background: var(--column-bg); }
+.theme-toggle:focus-visible {
+  outline: 3px solid rgba(47, 91, 234, 0.4);
+  outline-offset: 1px;
 }
 
 .task-input { min-width: 16rem; }
