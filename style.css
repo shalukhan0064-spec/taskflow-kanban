@@ -1064,34 +1064,213 @@ select:focus-visible {
   .empty-state { margin-left: 1rem; margin-right: 1rem; }
 }
 
-/* ===== Date field: visible dd-mm-yyyy text, real input sits invisibly on top ===== */
-.task-form .date-field {
-  position: relative;
-  display: inline-flex;
+
+/* ===== Sidebar layout ===== */
+.app-layout { display: flex; align-items: flex-start; min-height: 100vh; }
+.app-main { flex: 1; min-width: 0; padding-bottom: 2rem; }
+.app-main:focus { outline: none; }
+.header-actions { margin-left: auto; }
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  flex: 0 0 240px;
+  width: 240px;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.1rem 0.85rem;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  z-index: 40;
+  transition: background 0.2s, border-color 0.2s, transform 0.25s;
+}
+
+.sidebar .brand { padding: 0.25rem 0.5rem 1rem; }
+
+.side-nav { display: flex; flex-direction: column; gap: 0.2rem; }
+
+.nav-heading {
+  margin: 1.1rem 0 0.35rem;
+  padding: 0 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.nav-item {
+  display: flex;
   align-items: center;
-  border-radius: 10px;
-  transition: background 0.2s;
-}
-.task-form .date-field:hover,
-.task-form .date-field:focus-within {
-  background: var(--column-bg);
-}
-.date-display {
-  padding: 0.6rem 0.75rem;
-  color: var(--text);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.date-display.is-empty { opacity: 0.55; }
-.task-form .date-field .date-input {
-  position: absolute;
-  inset: 0;
+  gap: 0.7rem;
   width: 100%;
-  height: 100%;
-  opacity: 0;
+  padding: 0.6rem 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
-  padding: 0;
+  transition: background 0.15s, color 0.15s;
 }
+
+.nav-item:hover { background: rgba(79, 120, 245, 0.1); color: var(--text); }
+
+.nav-item.active {
+  background: rgba(79, 120, 245, 0.16);
+  color: var(--accent);
+}
+
+.nav-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-label { flex: 1; }
+
+.nav-count {
+  min-width: 1.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--column-bg);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+.nav-count:empty { display: none; }
+
+.prio-dot { width: 10px; height: 10px; border-radius: 50%; margin: 0 5px; flex: none; }
+.prio-high { background: var(--priority-high-text); }
+.prio-medium { background: #f5a524; }
+.prio-low { background: var(--priority-low-text); }
+
+.side-footer { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+/* Menu button (phones and tablets only) */
+.menu-btn {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.menu-btn svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 25, 0.5);
+  z-index: 35;
+}
+.sidebar-backdrop[hidden] { display: none; }
+
+@media (max-width: 900px) {
+  .menu-btn { display: inline-flex; }
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+  body.sidebar-open .sidebar { transform: none; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .header-actions { margin-left: 0; }
+}
+
 @media (max-width: 700px) {
-  .task-form .date-field { flex: 1 1 8rem; min-width: 0; }
+  .header-actions { width: 100%; }
+}
+
+/* ===== Views: the sidebar decides what is shown ===== */
+body[data-view="tasks"] .dashboard,
+body[data-view="tasks"] .calendar,
+body[data-view="reports"] .toolbar,
+body[data-view="reports"] .message,
+body[data-view="reports"] .progress-wrap,
+body[data-view="reports"] .empty-state,
+body[data-view="reports"] .board,
+body[data-view="reports"] .calendar,
+body[data-view="home"] .calendar,
+body[data-view="calendar"] .dashboard,
+body[data-view="calendar"] .toolbar,
+body[data-view="calendar"] .message,
+body[data-view="calendar"] .progress-wrap,
+body[data-view="calendar"] .empty-state,
+body[data-view="calendar"] .board { display: none; }
+
+/* ===== Calendar ===== */
+.calendar { max-width: 1200px; margin: 1.5rem auto 0; width: calc(100% - 4rem); }
+
+.cal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.cal-title { margin: 0; font-size: 1.25rem; }
+.cal-nav { display: flex; gap: 0.4rem; }
+
+.cal-scroll { overflow-x: auto; }
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(7rem, 1fr));
+  gap: 4px;
+}
+
+.cal-dow {
+  padding: 0.3rem 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.cal-cell {
+  min-height: 6.5rem;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--column-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cal-cell.blank { background: none; border-color: transparent; }
+.cal-cell.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.cal-day { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.cal-cell.today .cal-day { color: var(--accent); }
+
+.cal-chip {
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-chip.priority-high { background: var(--priority-high-bg); color: var(--priority-high-text); }
+.cal-chip.priority-medium { background: var(--priority-medium-bg); color: var(--priority-medium-text); }
+.cal-chip.priority-low { background: var(--priority-low-bg); color: var(--priority-low-text); }
+.cal-chip.is-done { text-decoration: line-through; opacity: 0.6; }
+.cal-more { font-size: 0.72rem; color: var(--muted); padding-left: 0.3rem; }
+
+.cal-note { margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+@media (max-width: 700px) {
+  .calendar { width: calc(100% - 2rem); }
 }

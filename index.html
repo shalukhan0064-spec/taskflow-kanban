@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TaskFlow – Kanban Board</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%234f78f5'/%3E%3Crect x='7' y='9' width='10' height='30' rx='3' fill='white' fill-opacity='.35'/%3E%3Crect x='19' y='9' width='10' height='30' rx='3' fill='white' fill-opacity='.35'/%3E%3Crect x='31' y='9' width='10' height='30' rx='3' fill='white' fill-opacity='.35'/%3E%3Crect x='21' y='14' width='6' height='4' rx='1.5' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css">
   <script>
     // Set the saved theme before the page paints (avoids a flash)
     (function () {
@@ -18,13 +18,14 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#board">Skip to board</a>
+  <a class="skip-link" href="#content">Skip to content</a>
   <div class="bg-animation" aria-hidden="true">
     <span class="blob blob-1"></span>
     <span class="blob blob-2"></span>
     <span class="blob blob-3"></span>
   </div>
-  <header class="app-header">
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
     <div class="brand">
       <svg class="logo" viewBox="0 0 48 48" width="42" height="42" role="img" aria-label="TaskFlow logo">
         <defs>
@@ -45,6 +46,33 @@
       <h1 class="app-title">TaskFlow</h1>
     </div>
 
+      <nav class="side-nav" aria-label="Views">
+        <button class="nav-item" type="button" data-view="home"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="nav-label">Home</span></button>
+        <button class="nav-item" type="button" data-view="tasks"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg><span class="nav-label">My tasks</span><span class="nav-count" id="nav-count-tasks" title="Open tasks"></span></button>
+        <button class="nav-item" type="button" data-view="calendar"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="nav-label">Calendar</span></button>
+        <button class="nav-item" type="button" data-view="reports"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg><span class="nav-label">Reports</span></button>
+      </nav>
+
+      <p class="nav-heading" id="priority-heading">Priorities</p>
+      <nav class="side-nav" aria-labelledby="priority-heading">
+        <button class="nav-item" type="button" data-priority="high"><span class="prio-dot prio-high" aria-hidden="true"></span><span class="nav-label">High</span><span class="nav-count" id="nav-count-high" title="Open tasks"></span></button>
+        <button class="nav-item" type="button" data-priority="medium"><span class="prio-dot prio-medium" aria-hidden="true"></span><span class="nav-label">Medium</span><span class="nav-count" id="nav-count-medium" title="Open tasks"></span></button>
+        <button class="nav-item" type="button" data-priority="low"><span class="prio-dot prio-low" aria-hidden="true"></span><span class="nav-label">Low</span><span class="nav-count" id="nav-count-low" title="Open tasks"></span></button>
+      </nav>
+
+      <div class="side-footer">
+        <button class="nav-item" type="button" id="help-btn"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></svg><span class="nav-label">Help</span></button>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="app-main" id="content" tabindex="-1">
+  <header class="app-header">
+    <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span>Menu</span>
+    </button>
+
     <div class="header-actions">
       <form class="task-form" id="task-form">
         <input class="task-input" id="task-input" type="text" placeholder="What needs doing?" aria-label="Task title">
@@ -53,10 +81,7 @@
           <option value="medium" selected>Medium</option>
           <option value="high">High</option>
         </select>
-        <label class="date-field" id="due-field">
-          <span class="date-display is-empty" id="due-display" aria-hidden="true">dd-mm-yyyy</span>
-          <input class="date-input" id="due-input" type="date" aria-label="Due date (optional)">
-        </label>
+        <input class="date-input" id="due-input" type="date" aria-label="Due date (optional)">
         <button class="add-btn" type="submit">Add task</button>
       </form>
 
@@ -188,8 +213,23 @@
     </section>
   </main>
 
+  <section class="card calendar" id="calendar-view" aria-label="Calendar">
+    <div class="cal-head">
+      <h2 class="cal-title" id="cal-title" aria-live="polite"></h2>
+      <div class="cal-nav">
+        <button class="tool-btn" id="cal-prev" type="button" aria-label="Previous month">←</button>
+        <button class="tool-btn" id="cal-today" type="button">Today</button>
+        <button class="tool-btn" id="cal-next" type="button" aria-label="Next month">→</button>
+      </div>
+    </div>
+    <div class="cal-scroll"><div class="cal-grid" id="cal-grid"></div></div>
+    <p class="cal-note">Tasks appear on their due date. Tasks without a due date are not shown here.</p>
+  </section>
+    </div><!-- /.app-main -->
+  </div><!-- /.app-layout -->
+
   <p class="sr-only" id="announcer" aria-live="polite"></p>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js"></script>
 </body>
 </html>
