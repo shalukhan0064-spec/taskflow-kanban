@@ -4,6 +4,7 @@
 
 const STATUSES = ['todo', 'doing', 'done'];
 const STATUS_LABELS = { todo: 'To Do', doing: 'In Progress', done: 'Done' };
+const VIEWS = ['home', 'tasks', 'calendar', 'reports'];
 
 const STORAGE_KEY = 'taskflow-tasks';
 const ACTIVITY_KEY = 'taskflow-activity'; // { 'YYYY-MM-DD': tasks completed that day }
@@ -42,8 +43,9 @@ const BADGES = [
 const form = document.getElementById('task-form');
 const input = document.getElementById('task-input');
 const prioritySelect = document.getElementById('priority-select');
-const dueInput = document.getElementById('due-input');
-const dueNative = document.getElementById('due-native');
+const dueField = document.getElementById('due-field');
+const dueInput = document.getElementById('due-input');     // typed: dd-mm-yyyy
+const dueNative = document.getElementById('due-native');   // calendar picker: yyyy-mm-dd
 const board = document.getElementById('board');
 const searchInput = document.getElementById('search-input');
 const filterPriority = document.getElementById('filter-priority');
@@ -72,19 +74,87 @@ const emptyAdd = document.getElementById('empty-add');
 const emptyImport = document.getElementById('empty-import');
 const quickstart = document.getElementById('quickstart');
 
-// Sidebar, views and calendar
 const sidebar = document.getElementById('sidebar');
 const backdrop = document.getElementById('sidebar-backdrop');
 const menuBtn = document.getElementById('menu-btn');
 const helpBtn = document.getElementById('help-btn');
 const viewButtons = document.querySelectorAll('.nav-item[data-view]');
 const priorityButtons = document.querySelectorAll('.nav-item[data-priority]');
-const navCountTasks = document.getElementById('nav-count-tasks');
+const countTasks = document.getElementById('nav-count-tasks');
+const countByPriority = {
+  high: document.getElementById('nav-count-high'),
+  medium: document.getElementById('nav-count-medium'),
+  low: document.getElementById('nav-count-low')
+};
+
 const calTitle = document.getElementById('cal-title');
 const calGrid = document.getElementById('cal-grid');
 const calPrev = document.getElementById('cal-prev');
 const calNext = document.getElementById('cal-next');
 const calToday = document.getElementById('cal-today');
+
+// ---------- Dates ----------
+// Dates are STORED as YYYY-MM-DD (easy to compare and sort),
+// but SHOWN and TYPED as dd-mm-yyyy.
+
+function isIsoDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function dateToISO(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return date.getFullYear() + '-' + month + '-' + day;
+}
+
+function todayISO() {
+  return dateToISO(new Date());
+}
+
+function daysAgo(n) {
+  const date = new Date();
+  date.setDate(date.getDate() - n);
+  return date;
+}
+
+// 2026-12-05  ->  05-12-2026
+function isoToDMY(iso) {
+  return iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4);
+}
+
+// Understands 05-12-2026, 5/12/2026, 5.12.2026 and 2026-12-05.
+// Returns YYYY-MM-DD, or null if it is not a real date.
+function parseDateText(text) {
+  const value = String(text).trim();
+  let day, month, year, match;
+
+  if ((match = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(value))) {
+    day = Number(match[1]); month = Number(match[2]); year = Number(match[3]);
+  } else if ((match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value))) {
+    year = Number(match[1]); month = Number(match[2]); day = Number(match[3]);
+  } else {
+    return null;
+  }
+
+  if (year < 1900 || year > 2100) return null;
+  const date = new Date(year, month - 1, day);
+  const real = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  return real ? dateToISO(date) : null;
+}
+
+function formatDue(due) {
+  return isIsoDate(due) ? isoToDMY(due) : String(due); // older tasks may hold plain text
+}
+
+function isOverdue(task) {
+  return isIsoDate(task.due) && task.status !== 'done' && task.due < todayISO();
+}
+
+function longDate(iso) {
+  return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+}
 
 // ---------- Saving and loading ----------
 
@@ -115,6 +185,13 @@ function loadTasks() {
   // Keep only well-formed tasks so bad data can never crash render()
   return parsed.filter(function (task) {
     return task && typeof task.title === 'string' && STATUSES.includes(task.status);
+  }).map(function (task) {
+    // A due date saved as dd-mm-yyyy is converted to the stored format
+    if (task.due && !isIsoDate(task.due)) {
+      const iso = parseDateText(task.due);
+      if (iso) task.due = iso;
+    }
+    return task;
   });
 }
 
@@ -142,92 +219,6 @@ function showMessage(text, type) {
 function announce(text) {
   announcer.textContent = '';
   announcer.textContent = text;
-}
-
-// Dates are stored as YYYY-MM-DD (the value of <input type="date">)
-function isIsoDate(value) {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
-}
-
-function dateToISO(date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return date.getFullYear() + '-' + month + '-' + day;
-}
-
-function todayISO() {
-  return dateToISO(new Date());
-}
-
-function daysAgo(n) {
-  const date = new Date();
-  date.setDate(date.getDate() - n);
-  return date;
-}
-
-function formatDue(due) {
-  if (!isIsoDate(due)) return String(due); // older tasks may hold plain text
-  const date = new Date(due + 'T00:00:00');
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
-
-function isOverdue(task) {
-  return isIsoDate(task.due) && task.status !== 'done' && task.due < todayISO();
-}
-
-// ---------- Due date field: type dd-mm-yyyy ----------
-// The text box is what people see and type in. The tiny calendar icon opens the
-// phone's own date picker and fills the text box. Saved dates stay YYYY-MM-DD.
-
-// Turn "10122026" (or anything typed) into "10-12-2026" as the user types
-function formatDueText(raw) {
-  const digits = raw.replace(/\D/g, '').slice(0, 8);
-  let out = digits.slice(0, 2);
-  if (digits.length > 2) out += '-' + digits.slice(2, 4);
-  if (digits.length > 4) out += '-' + digits.slice(4);
-  return out;
-}
-
-// "dd-mm-yyyy" -> "yyyy-mm-dd", or '' if it is not a real calendar date
-function dueTextToISO(text) {
-  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(text.trim());
-  if (!match) return '';
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  const date = new Date(year, month - 1, day);
-  const real = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-  return real && year >= 1970 ? match[3] + '-' + match[2] + '-' + match[1] : '';
-}
-
-dueInput.addEventListener('input', function () {
-  const formatted = formatDueText(dueInput.value);
-  if (formatted !== dueInput.value) dueInput.value = formatted;
-  dueInput.removeAttribute('aria-invalid');
-});
-
-// Picking from the calendar icon fills the text box
-function pickedDateToText() {
-  if (isIsoDate(dueNative.value)) {
-    const p = dueNative.value.split('-');
-    dueInput.value = p[2] + '-' + p[1] + '-' + p[0];
-    dueInput.removeAttribute('aria-invalid');
-  }
-}
-['input', 'change', 'blur'].forEach(function (name) {
-  dueNative.addEventListener(name, pickedDateToText);
-});
-// Desktop browsers only open the picker from the tiny browser icon, so open it on click
-dueNative.addEventListener('click', function () {
-  if (window.matchMedia('(pointer: fine)').matches) {
-    try { dueNative.showPicker(); } catch (error) {}
-  }
-});
-
-function resetDueField() {
-  dueInput.value = '';
-  dueNative.value = '';
-  dueInput.removeAttribute('aria-invalid');
 }
 
 // ---------- Activity, streak and badges ----------
@@ -279,7 +270,6 @@ function checkBadges(silent) {
     }
   }
 }
-
 // Move a task to another column (used by the buttons and by drag and drop)
 function moveTask(task, newStatus, x, y) {
   const oldStatus = task.status;
@@ -327,7 +317,8 @@ function celebrate(x, y) {
     piece.addEventListener('animationend', function () { piece.remove(); });
     document.body.appendChild(piece);
   }
-                   }
+}
+
 // ---------- Cards ----------
 
 // Build one card element for a task
@@ -438,6 +429,7 @@ function render() {
   hasRendered = true;
   updateProgress();
   updateDashboard();
+  updateSidebarCounts();
   renderCalendar();
 }
 
@@ -450,6 +442,17 @@ function updateProgress() {
   progressFill.style.width = percent + '%';
   progressBar.setAttribute('aria-valuenow', String(percent));
   progressText.textContent = percent + '% done · ' + done + ' of ' + total + (total === 1 ? ' task' : ' tasks');
+}
+
+// Numbers next to "My tasks" and the priorities in the sidebar (open tasks only)
+function updateSidebarCounts() {
+  const open = tasks.filter(function (task) { return task.status !== 'done'; });
+  countTasks.textContent = open.length > 0 ? String(open.length) : '';
+
+  Object.keys(countByPriority).forEach(function (level) {
+    const amount = open.filter(function (task) { return task.priority === level; }).length;
+    countByPriority[level].textContent = amount > 0 ? String(amount) : '';
+  });
 }
 
 // ---------- Dashboard: stats, ring, weekly chart, badges ----------
@@ -513,14 +516,13 @@ function updateDashboard() {
   statDone.textContent = stats.done;
   statPending.textContent = stats.pending;
   streakCount.textContent = stats.streak;
-
   // Completion ring
   const percent = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100);
   ringFill.setAttribute('stroke-dasharray', ((percent / 100) * RING_LENGTH).toFixed(1) + ' ' + RING_LENGTH);
   ringPercent.textContent = percent + '%';
   legendDone.textContent = stats.done;
   legendPending.textContent = stats.pending;
-  
+
   // Weekly chart: last 7 days, today on the right
   const counts = [];
   for (let i = 6; i >= 0; i--) counts.push(activity[dateToISO(daysAgo(i))] || 0);
@@ -554,14 +556,189 @@ function updateDashboard() {
 
   // Friendly empty state when there are no tasks at all
   emptyState.hidden = tasks.length !== 0;
-
-  // Sidebar counts: open (not done) tasks
-  navCountTasks.textContent = stats.pending > 0 ? stats.pending : '';
-  ['high', 'medium', 'low'].forEach(function (level) {
-    const open = tasks.filter(function (t) { return t.priority === level && t.status !== 'done'; }).length;
-    document.getElementById('nav-count-' + level).textContent = open > 0 ? open : '';
-  });
 }
+
+// ---------- Calendar ----------
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+let calMonth = new Date();
+calMonth.setDate(1);
+
+function renderCalendar() {
+  const year = calMonth.getFullYear();
+  const month = calMonth.getMonth();
+
+  calTitle.textContent = calMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  calGrid.innerHTML = '';
+
+  WEEKDAYS.forEach(function (name) {
+    const heading = document.createElement('div');
+    heading.className = 'cal-dow';
+    heading.textContent = name;
+    calGrid.appendChild(heading);
+  });
+
+  // Group tasks that have a real due date by that date
+  const byDate = {};
+  tasks.forEach(function (task) {
+    if (isIsoDate(task.due)) {
+      if (!byDate[task.due]) byDate[task.due] = [];
+      byDate[task.due].push(task);
+    }
+  });
+
+  // Weeks start on Monday
+  const blanks = (new Date(year, month, 1).getDay() + 6) % 7;
+  for (let i = 0; i < blanks; i++) {
+    const blank = document.createElement('div');
+    blank.className = 'cal-cell blank';
+    calGrid.appendChild(blank);
+  }
+
+  const today = todayISO();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = dateToISO(new Date(year, month, day));
+    const dayTasks = byDate[iso] || [];
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' + (iso === today ? ' today' : '');
+    cell.dataset.date = iso;
+    cell.setAttribute('role', 'button');
+    cell.setAttribute('tabindex', '0');
+    cell.setAttribute('aria-label', longDate(iso) + ', ' + dayTasks.length +
+      (dayTasks.length === 1 ? ' task' : ' tasks') + '. Press Enter to use this as the due date.');
+
+    const number = document.createElement('span');
+    number.className = 'cal-day';
+    number.textContent = day;
+    cell.appendChild(number);
+
+    dayTasks.slice(0, 3).forEach(function (task) {
+      const chip = document.createElement('span');
+      chip.className = 'cal-chip priority-' + (task.priority || 'medium');
+      if (task.status === 'done') chip.classList.add('is-done');
+      chip.textContent = task.title;
+      chip.title = task.title + ' (' + STATUS_LABELS[task.status] + ')';
+      cell.appendChild(chip);
+    });
+
+    if (dayTasks.length > 3) {
+      const more = document.createElement('span');
+      more.className = 'cal-more';
+      more.textContent = '+' + (dayTasks.length - 3) + ' more';
+      cell.appendChild(more);
+    }
+
+    calGrid.appendChild(cell);
+  }
+}
+
+// Clicking a day (or pressing Enter on it) fills the due date field as dd-mm-yyyy
+function useCalendarDate(cell) {
+  const iso = cell.dataset.date;
+  if (!iso) return;
+  setDueDate(iso);
+  input.focus();
+  announce('Due date set to ' + isoToDMY(iso) + '. Type a title and press Add task.');
+}
+
+calGrid.addEventListener('click', function (event) {
+  const cell = event.target.closest('.cal-cell');
+  if (cell && !cell.classList.contains('blank')) useCalendarDate(cell);
+});
+
+calGrid.addEventListener('keydown', function (event) {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const cell = event.target.closest('.cal-cell');
+  if (cell && !cell.classList.contains('blank')) {
+    event.preventDefault();
+    useCalendarDate(cell);
+  }
+});
+
+calPrev.addEventListener('click', function () {
+  calMonth.setMonth(calMonth.getMonth() - 1);
+  renderCalendar();
+});
+
+calNext.addEventListener('click', function () {
+  calMonth.setMonth(calMonth.getMonth() + 1);
+  renderCalendar();
+});
+
+calToday.addEventListener('click', function () {
+  calMonth = new Date();
+  calMonth.setDate(1);
+  renderCalendar();
+});
+
+// ---------- Due date field: type dd-mm-yyyy or pick from the calendar ----------
+
+// Put a date (YYYY-MM-DD) into both the text box (as dd-mm-yyyy) and the hidden picker
+function setDueDate(iso) {
+  dueInput.value = iso ? isoToDMY(iso) : '';
+  dueNative.value = iso || '';
+  clearDateError();
+}
+
+function clearDateError() {
+  dueInput.setCustomValidity('');
+  dueField.classList.remove('invalid');
+  dueInput.removeAttribute('aria-invalid');
+}
+
+function showDateError() {
+  dueInput.setCustomValidity('Please enter a real date like 05-12-2026.');
+  dueField.classList.add('invalid');
+  dueInput.setAttribute('aria-invalid', 'true');
+}
+
+// As you type, digits are formatted into dd-mm-yyyy automatically
+dueInput.addEventListener('input', function () {
+  const digits = dueInput.value.replace(/\D/g, '').slice(0, 8);
+  let text = digits;
+  if (digits.length > 4) text = digits.slice(0, 2) + '-' + digits.slice(2, 4) + '-' + digits.slice(4);
+  else if (digits.length > 2) text = digits.slice(0, 2) + '-' + digits.slice(2);
+
+  dueInput.value = text;
+  clearDateError();
+
+  const iso = text.length === 10 ? parseDateText(text) : null;
+  dueNative.value = iso || ''; // keeps the calendar picker on the same day
+});
+
+// Pasting 5/12/2026 or 2026-12-05 also works
+dueInput.addEventListener('paste', function (event) {
+  const pasted = event.clipboardData ? event.clipboardData.getData('text') : '';
+  const iso = parseDateText(pasted);
+  if (iso) {
+    event.preventDefault();
+    setDueDate(iso);
+  }
+});
+
+// When you leave the box, a half-typed or impossible date is flagged
+dueInput.addEventListener('blur', function () {
+  if (dueInput.value !== '' && !parseDateText(dueInput.value)) showDateError();
+});
+
+// Picking a day in the calendar shows it as dd-mm-yyyy
+dueNative.addEventListener('change', function () {
+  setDueDate(dueNative.value);
+  if (dueNative.value) announce('Due date set to ' + dueInput.value);
+});
+
+// Some browsers only open the picker from its own small icon, so open it on any click
+dueNative.addEventListener('click', function () {
+  try {
+    if (typeof dueNative.showPicker === 'function') dueNative.showPicker();
+  } catch (error) {
+    // The browser may refuse; typing the date still works
+  }
+});
 
 // ---------- Add a task ----------
 
@@ -575,15 +752,16 @@ form.addEventListener('submit', function (event) {
   }
 
   // The due date is optional, but if something is typed it must be a real date
-  const dueText = dueInput.value.trim();
-  const dueISO = dueText === '' ? '' : dueTextToISO(dueText);
-  if (dueText !== '' && dueISO === '') {
-    dueInput.setAttribute('aria-invalid', 'true');
-    showMessage('Please enter the due date as dd-mm-yyyy, for example 25-12-2026.', 'error');
-    dueInput.focus();
-    return;
+  let due = '';
+  if (dueInput.value.trim() !== '') {
+    due = parseDateText(dueInput.value);
+    if (!due) {
+      showDateError();
+      dueInput.reportValidity(); // shows the message next to the field
+      dueInput.focus();
+      return;
+    }
   }
-  showMessage('', '');
 
   const newTask = {
     id: Date.now(),
@@ -591,14 +769,16 @@ form.addEventListener('submit', function (event) {
     priority: prioritySelect.value,
     status: 'todo'
   };
-  if (dueISO) newTask.due = dueISO;
+  if (due) newTask.due = due;
   tasks.push(newTask);
 
   input.value = '';
-  resetDueField();
+  setDueDate('');
   saveTasks();
   render();
-  if (document.body.dataset.view === 'reports') showView('tasks');
+  // The calendar and reports views do not show the board, so jump to it
+  const view = document.body.dataset.view;
+  if (view === 'calendar' || view === 'reports') showView('tasks');
 });
 
 // ---------- Move and delete (event delegation) ----------
@@ -696,8 +876,9 @@ document.querySelectorAll('.column').forEach(function (column) {
 // ---------- Search and filter ----------
 
 searchInput.addEventListener('input', render);
+
 filterPriority.addEventListener('change', function () {
-  syncPriorityNav();
+  syncPriorityButtons();
   render();
 });
 
@@ -742,6 +923,7 @@ async function importSampleTasks() {
 }
 
 importBtn.addEventListener('click', importSampleTasks);
+
 // ---------- Clear board ----------
 
 clearBtn.addEventListener('click', function () {
@@ -770,99 +952,10 @@ emptyAdd.addEventListener('click', function () {
 
 emptyImport.addEventListener('click', importSampleTasks);
 
-// ---------- Calendar view ----------
-
-let calMonth = new Date();
-calMonth.setDate(1);
-
-function renderCalendar() {
-  const year = calMonth.getFullYear();
-  const month = calMonth.getMonth();
-  const today = todayISO();
-
-  calTitle.textContent = calMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  calGrid.innerHTML = '';
-
-  // Weekday headings (week starts on Monday)
-  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (name) {
-    const head = document.createElement('div');
-    head.className = 'cal-dow';
-    head.textContent = name;
-    calGrid.appendChild(head);
-  });
-
-  // Group tasks that have a real due date by that date
-  const byDate = {};
-  tasks.forEach(function (task) {
-    if (isIsoDate(task.due)) {
-      if (!byDate[task.due]) byDate[task.due] = [];
-      byDate[task.due].push(task);
-    }
-  });
-
-  const blanks = (new Date(year, month, 1).getDay() + 6) % 7;
-  for (let i = 0; i < blanks; i++) {
-    const blank = document.createElement('div');
-    blank.className = 'cal-cell blank';
-    calGrid.appendChild(blank);
-  }
-
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  for (let day = 1; day <= daysInMonth; day++) {
-    const iso = dateToISO(new Date(year, month, day));
-    const dayTasks = byDate[iso] || [];
-
-    const cell = document.createElement('div');
-    cell.className = 'cal-cell' + (iso === today ? ' today' : '');
-
-    const number = document.createElement('span');
-    number.className = 'cal-day';
-    number.textContent = day;
-    cell.appendChild(number);
-
-    dayTasks.slice(0, 3).forEach(function (task) {
-      const chip = document.createElement('span');
-      chip.className = 'cal-chip priority-' + (task.priority || 'medium');
-      if (task.status === 'done') chip.classList.add('is-done');
-      chip.textContent = task.title;
-      chip.title = task.title + ' (' + STATUS_LABELS[task.status] + ')';
-      cell.appendChild(chip);
-    });
-
-    if (dayTasks.length > 3) {
-      const more = document.createElement('span');
-      more.className = 'cal-more';
-      more.textContent = '+' + (dayTasks.length - 3) + ' more';
-      cell.appendChild(more);
-    }
-
-    calGrid.appendChild(cell);
-  }
-}
-
-calPrev.addEventListener('click', function () {
-  calMonth.setMonth(calMonth.getMonth() - 1);
-  renderCalendar();
-});
-
-calNext.addEventListener('click', function () {
-  calMonth.setMonth(calMonth.getMonth() + 1);
-  renderCalendar();
-});
-
-calToday.addEventListener('click', function () {
-  calMonth = new Date();
-  calMonth.setDate(1);
-  renderCalendar();
-});
-
 // ---------- Sidebar and views ----------
-// CSS shows or hides sections based on body[data-view].
-
-const VIEW_NAMES = { home: 'Home', tasks: 'My tasks', calendar: 'Calendar', reports: 'Reports' };
 
 function showView(name) {
-  if (!VIEW_NAMES[name]) name = 'home';
+  if (!VIEWS.includes(name)) name = 'home';
   document.body.dataset.view = name;
 
   viewButtons.forEach(function (button) {
@@ -874,43 +967,32 @@ function showView(name) {
 
   try { localStorage.setItem(VIEW_KEY, name); } catch (error) {}
   if (name === 'calendar') renderCalendar();
+  setSidebar(false);
 }
 
-// Highlight the priority shortcut that matches the filter dropdown
-function syncPriorityNav() {
+// Highlight the priority shortcut that matches the current filter
+function syncPriorityButtons() {
   priorityButtons.forEach(function (button) {
-    const active = button.dataset.priority === filterPriority.value;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    button.classList.toggle('active', button.dataset.priority === filterPriority.value);
   });
-}
-
-// Phones and tablets: the sidebar slides in over the page
-function setMenu(open) {
-  document.body.classList.toggle('sidebar-open', open);
-  backdrop.hidden = !open;
-  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
 }
 
 viewButtons.forEach(function (button) {
   button.addEventListener('click', function () {
     showView(button.dataset.view);
-    setMenu(false);
     window.scrollTo(0, 0);
-    announce(VIEW_NAMES[button.dataset.view] + ' view');
+    announce(button.textContent.trim() + ' view');
   });
 });
 
+// Priority shortcuts filter the board; click the same one again to clear it
 priorityButtons.forEach(function (button) {
   button.addEventListener('click', function () {
     const level = button.dataset.priority;
-    // Click the active priority again to show all priorities
     filterPriority.value = filterPriority.value === level ? 'all' : level;
-    syncPriorityNav();
-    render();
+    syncPriorityButtons();
     showView('tasks');
-    setMenu(false);
+    render();
     window.scrollTo(0, 0);
     announce(filterPriority.value === 'all' ? 'Showing all priorities' : 'Showing ' + level + ' priority tasks');
   });
@@ -919,25 +1001,37 @@ priorityButtons.forEach(function (button) {
 helpBtn.addEventListener('click', function () {
   showView('home');
   quickstart.open = true;
-  setMenu(false);
-  quickstart.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  quickstart.scrollIntoView({ behavior: 'smooth', block: 'center' });
   announce('Quick start guide opened');
 });
 
+// Phones and tablets: the sidebar slides in over the page
+const smallScreen = window.matchMedia('(max-width: 900px)');
+
+function setSidebar(open) {
+  document.body.classList.toggle('sidebar-open', open);
+  backdrop.hidden = !open;
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  // While it is slid out of view, keep keyboard focus out of it
+  sidebar.inert = smallScreen.matches && !open;
+}
+
 menuBtn.addEventListener('click', function () {
   const open = !document.body.classList.contains('sidebar-open');
-  setMenu(open);
-  if (open) sidebar.querySelector('.nav-item').focus();
+  setSidebar(open);
+  if (open && viewButtons[0]) viewButtons[0].focus();
 });
 
-backdrop.addEventListener('click', function () { setMenu(false); });
+backdrop.addEventListener('click', function () { setSidebar(false); });
 
 document.addEventListener('keydown', function (event) {
   if (event.key === 'Escape' && document.body.classList.contains('sidebar-open')) {
-    setMenu(false);
+    setSidebar(false);
     menuBtn.focus();
   }
 });
+
+smallScreen.addEventListener('change', function () { setSidebar(false); });
 
 // ---------- Dark / light mode (day / night switch) ----------
 
@@ -967,15 +1061,13 @@ quoteText.textContent = QUOTES[Math.floor(Date.now() / 86400000) % QUOTES.length
 buildWeekChart();
 buildBadges();
 checkBadges(true); // unlock any badges already earned, without a pop-up
-syncPriorityNav();
 render();
+syncPriorityButtons();
 
-// Restore the last view you were on
-try {
-  showView(localStorage.getItem(VIEW_KEY) || 'home');
-} catch (error) {
-  showView('home');
-}
+// Go back to the last view you were on
+let startView = 'home';
+try { startView = localStorage.getItem(VIEW_KEY) || 'home'; } catch (error) {}
+showView(startView);
 
 // Show the quick start guide open the first time someone visits
 try {
@@ -984,4 +1076,4 @@ try {
     localStorage.setItem(SEEN_KEY, '1');
   }
 } catch (error) {}
-                          
+    
