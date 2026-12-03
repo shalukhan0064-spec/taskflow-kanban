@@ -598,3 +598,119 @@ document.querySelectorAll('.column').forEach(function (column) {
 
     const id = Number(event.dataTransfer.getData('text/plain'));
     const task = tasks.find(function (t) { return t.id === id; })
+    if (task) moveTask(task, column.dataset.status, event.clientX, event.clientY);
+  });
+});
+
+// ---------- Search and filter ----------
+
+searchInput.addEventListener('input', render);
+filterPriority.addEventListener('change', render);
+
+// ---------- Import sample tasks from a public API ----------
+
+async function importSampleTasks() {
+  showMessage('', '');
+  importBtn.disabled = true;
+  importBtn.textContent = 'Importing...';
+
+  try {
+    const response = await fetch(IMPORT_URL);
+    if (!response.ok) {
+      throw new Error('Request failed with status ' + response.status);
+    }
+
+    const data = await response.json();
+    if (!Array.isArray(data)) {
+      throw new Error('Unexpected data from the API');
+    }
+
+    const priorities = ['low', 'medium', 'high'];
+    const imported = data.map(function (item, i) {
+      return {
+        id: Date.now() + i,
+        title: capitalise(String(item.title)),
+        priority: priorities[i % priorities.length],
+        status: item.completed ? 'done' : 'todo'
+      };
+    });
+
+    tasks = tasks.concat(imported);
+    saveTasks();
+    render();
+    showMessage('Imported ' + imported.length + ' sample tasks.', 'success');
+  } catch (error) {
+    showMessage('Sorry, we could not import the sample tasks. Check your internet connection and try again.', 'error');
+  } finally {
+    importBtn.disabled = false;
+    importBtn.textContent = 'Import sample tasks';
+  }
+}
+
+importBtn.addEventListener('click', importSampleTasks);
+
+// ---------- Clear board ----------
+
+clearBtn.addEventListener('click', function () {
+  if (tasks.length === 0) {
+    showMessage('The board is already empty.', '');
+    return;
+  }
+  if (confirm('Delete all ' + tasks.length + ' tasks? This cannot be undone.')) {
+    document.querySelectorAll('.task-card').forEach(function (card) {
+      card.classList.add('card-leaving');
+    });
+    setTimeout(function () {
+      tasks = [];
+      saveTasks();
+      render();
+      showMessage('Board cleared.', '');
+    }, 250);
+  }
+});
+
+// ---------- Empty state buttons ----------
+
+emptyAdd.addEventListener('click', function () {
+  input.focus();
+});
+
+emptyImport.addEventListener('click', importSampleTasks);
+
+// ---------- Dark / light mode (day / night switch) ----------
+
+const themeToggle = document.getElementById('theme-toggle');
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeToggle.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Dark mode on' : 'Dark mode off');
+}
+
+themeToggle.addEventListener('click', function () {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try {
+    localStorage.setItem('theme', next);
+  } catch (error) {} // storage may be blocked; the switch still works
+});
+
+applyTheme(document.documentElement.dataset.theme || 'light');
+
+// ---------- Start ----------
+
+// A different quote each day
+quoteText.textContent = QUOTES[Math.floor(Date.now() / 86400000) % QUOTES.length];
+
+buildWeekChart();
+buildBadges();
+checkBadges(true); // unlock any badges already earned, without a pop-up
+render();
+
+// Show the quick start guide open the first time someone visits
+try {
+  if (!localStorage.getItem(SEEN_KEY)) {
+    quickstart.open = true;
+    localStorage.setItem(SEEN_KEY, '1');
+  }
+} catch (error) {}
