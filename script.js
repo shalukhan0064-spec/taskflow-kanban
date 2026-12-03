@@ -42,7 +42,6 @@ const form = document.getElementById('task-form');
 const input = document.getElementById('task-input');
 const prioritySelect = document.getElementById('priority-select');
 const dueInput = document.getElementById('due-input');
-const dueDisplay = document.getElementById('due-display');
 const board = document.getElementById('board');
 const searchInput = document.getElementById('search-input');
 const filterPriority = document.getElementById('filter-priority');
@@ -159,39 +158,6 @@ function formatDue(due) {
 function isOverdue(task) {
   return isIsoDate(task.due) && task.status !== 'done' && task.due < todayISO();
 }
-
-// ---------- Due date field: shows dd-mm-yyyy ----------
-// The real <input type="date"> sits invisibly on top of a text label.
-// The label shows "dd-mm-yyyy" until a date is picked, then the picked date.
-
-function updateDueDisplay() {
-  let text = 'dd-mm-yyyy';
-  let empty = true;
-  if (isIsoDate(dueInput.value)) {
-    const parts = dueInput.value.split('-'); // yyyy-mm-dd
-    text = parts[2] + '-' + parts[1] + '-' + parts[0];
-    empty = false;
-  }
-  if (dueDisplay.textContent !== text) dueDisplay.textContent = text;
-  dueDisplay.classList.toggle('is-empty', empty);
-}
-
-// Phones fire different events depending on the browser, so listen to all of them
-['input', 'change', 'blur', 'focus', 'click', 'keyup'].forEach(function (name) {
-  dueInput.addEventListener(name, updateDueDisplay);
-});
-
-// Safety net: some mobile browsers set the value without firing any event
-setInterval(updateDueDisplay, 250);
-
-// Desktop browsers only open the picker from the tiny icon, so open it on click.
-// Touch devices already open it natively, so skip them (avoids a double picker).
-dueInput.addEventListener('click', function () {
-  if (window.matchMedia('(pointer: fine)').matches) {
-    try { dueInput.showPicker(); } catch (error) {}
-  }
-});
-
 // ---------- Activity, streak and badges ----------
 
 function recordActivity(dateKey, change) {
@@ -396,11 +362,12 @@ function render() {
       }
     }
   });
-
-  renderedKeys = currentKeys;
+renderedKeys = currentKeys;
   hasRendered = true;
   updateProgress();
   updateDashboard();
+  updateSidebar();
+  renderCalendar();
 }
 
 // Percentage of all tasks that are in Done (ignores search and filter)
@@ -540,7 +507,6 @@ form.addEventListener('submit', function (event) {
 
   input.value = '';
   dueInput.value = '';
-  updateDueDisplay(); // back to the dd-mm-yyyy placeholder
   saveTasks();
   render();
 });
@@ -592,9 +558,8 @@ board.addEventListener('dblclick', function (event) {
     task.title = newTitle.trim();
     saveTasks();
     render();
-    }
+  }
 });
-
 // ---------- Drag and drop (mouse) ----------
 // The ← and → buttons stay as the keyboard and touch alternative.
 
@@ -732,6 +697,180 @@ themeToggle.addEventListener('click', function () {
 
 applyTheme(document.documentElement.dataset.theme || 'light');
 
+// ---------- Sidebar: switch views, priority shortcuts, mobile menu ----------
+
+const VIEW_KEY = 'taskflow-view';
+const VIEW_LABELS = { home: 'Home', tasks: 'My tasks', calendar: 'Calendar', reports: 'Reports' };
+
+const sidebar = document.getElementById('sidebar');
+const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+const menuBtn = document.getElementById('menu-btn');
+const helpBtn = document.getElementById('help-btn');
+const content = document.getElementById('content');
+
+function setView(view, silent) {
+  if (!VIEW_LABELS[view]) view = 'home';
+  document.body.dataset.view = view;
+
+  sidebar.querySelectorAll('[data-view]').forEach(function (button) {
+    const active = button.dataset.view === view;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+
+  try { localStorage.setItem(VIEW_KEY, view); } catch (error) {}
+  closeSidebar();
+  window.scrollTo(0, 0);
+  if (!silent) announce('Showing ' + VIEW_LABELS[view]);
+}
+
+function openSidebar() {
+  document.body.classList.add('sidebar-open');
+  sidebarBackdrop.hidden = false;
+  menuBtn.setAttribute('aria-expanded', 'true');
+}
+
+function closeSidebar() {
+  document.body.classList.remove('sidebar-open');
+  sidebarBackdrop.hidden = true;
+  menuBtn.setAttribute('aria-expanded', 'false');
+}
+
+// Counts show open (not done) tasks; the active priority is highlighted
+function updateSidebar() {
+  const open = tasks.filter(function (task) { return task.status !== 'done'; });
+  const tasksCount = document.getElementById('nav-count-tasks');
+  tasksCount.textContent = open.length > 0 ? String(open.length) : '';
+
+  ['high', 'medium', 'low'].forEach(function (level) {
+    const count = open.filter(function (task) { return task.priority === level; }).length;
+    document.getElementById('nav-count-' + level).textContent = count > 0 ? String(count) : '';
+  });
+
+  sidebar.querySelectorAll('[data-priority]').forEach(function (button) {
+    button.classList.toggle('active', filterPriority.value === button.dataset.priority);
+  });
+}
+
+sidebar.addEventListener('click', function (event) {
+  const viewBtn = event.target.closest('[data-view]');
+  if (viewBtn) {
+    setView(viewBtn.dataset.view);
+    return;
+  }
+
+  const prioBtn = event.target.closest('[data-priority]');
+  if (prioBtn) {
+    // Click again to clear the filter
+    filterPriority.value = filterPriority.value === prioBtn.dataset.priority ? 'all' : prioBtn.dataset.priority;
+    setView('tasks', true);
+    render();
+    announce(filterPriority.value === 'all' ? 'Showing all priorities' : 'Showing ' + filterPriority.value + ' priority tasks');
+  }
+});
+
+helpBtn.addEventListener('click', function () {
+  setView('home', true);
+  quickstart.open = true;
+  quickstart.scrollIntoView({ block: 'start' });
+  announce('Quick start guide opened');
+});
+
+menuBtn.addEventListener('click', openSidebar);
+sidebarBackdrop.addEventListener('click', closeSidebar);
+document.addEventListener('keydown', function (event) {
+  if (event.key === 'Escape' && document.body.classList.contains('sidebar-open')) {
+    closeSidebar();
+    menuBtn.focus();
+  }
+});
+
+// ---------- Calendar view: tasks on their due date ----------
+
+const calGrid = document.getElementById('cal-grid');
+const calTitle = document.getElementById('cal-title');
+const MAX_CHIPS = 3;
+
+let calMonth = new Date();
+calMonth.setDate(1);
+
+function renderCalendar() {
+  const year = calMonth.getFullYear();
+  const month = calMonth.getMonth();
+  calTitle.textContent = calMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  calGrid.innerHTML = '';
+
+  // Monday-first weekday names (1 Jan 2024 was a Monday)
+  for (let i = 0; i < 7; i++) {
+    const dow = document.createElement('div');
+    dow.className = 'cal-dow';
+    dow.textContent = new Date(2024, 0, 1 + i).toLocaleDateString('en-GB', { weekday: 'short' });
+    calGrid.appendChild(dow);
+  }
+
+  // Group tasks by due date
+  const byDate = {};
+  tasks.forEach(function (task) {
+    if (isIsoDate(task.due)) (byDate[task.due] = byDate[task.due] || []).push(task);
+  });
+
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = Math.ceil((offset + daysInMonth) / 7) * 7;
+  const today = todayISO();
+
+  for (let i = 0; i < cells; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    const dayNumber = i - offset + 1;
+
+    if (dayNumber < 1 || dayNumber > daysInMonth) {
+      cell.classList.add('blank');
+      calGrid.appendChild(cell);
+      continue;
+    }
+
+    const key = dateToISO(new Date(year, month, dayNumber));
+    if (key === today) cell.classList.add('today');
+
+    const label = document.createElement('span');
+    label.className = 'cal-day';
+    label.textContent = dayNumber;
+    cell.appendChild(label);
+
+    const dayTasks = byDate[key] || [];
+    dayTasks.slice(0, MAX_CHIPS).forEach(function (task) {
+      const chip = document.createElement('span');
+      chip.className = 'cal-chip priority-' + task.priority + (task.status === 'done' ? ' is-done' : '');
+      chip.textContent = task.title;
+      chip.title = task.title + ' (' + STATUS_LABELS[task.status] + ')';
+      cell.appendChild(chip);
+    });
+    if (dayTasks.length > MAX_CHIPS) {
+      const more = document.createElement('span');
+      more.className = 'cal-more';
+      more.textContent = '+' + (dayTasks.length - MAX_CHIPS) + ' more';
+      cell.appendChild(more);
+    }
+
+    calGrid.appendChild(cell);
+  }
+}
+
+document.getElementById('cal-prev').addEventListener('click', function () {
+  calMonth.setMonth(calMonth.getMonth() - 1);
+  renderCalendar();
+});
+document.getElementById('cal-next').addEventListener('click', function () {
+  calMonth.setMonth(calMonth.getMonth() + 1);
+  renderCalendar();
+});
+document.getElementById('cal-today').addEventListener('click', function () {
+  calMonth = new Date();
+  calMonth.setDate(1);
+  renderCalendar();
+});
 // ---------- Start ----------
 
 // A different quote each day
@@ -740,8 +879,11 @@ quoteText.textContent = QUOTES[Math.floor(Date.now() / 86400000) % QUOTES.length
 buildWeekChart();
 buildBadges();
 checkBadges(true); // unlock any badges already earned, without a pop-up
-updateDueDisplay();
 render();
+
+let startView = 'home';
+try { startView = localStorage.getItem(VIEW_KEY) || 'home'; } catch (error) {}
+setView(startView, true);
 
 // Show the quick start guide open the first time someone visits
 try {
