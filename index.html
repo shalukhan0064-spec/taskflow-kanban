@@ -53,7 +53,10 @@
           <option value="medium" selected>Medium</option>
           <option value="high">High</option>
         </select>
-        <input class="date-input" id="due-input" type="date" aria-label="Due date (optional)">
+        <label class="date-field" id="due-field">
+          <span class="date-display is-empty" id="due-display" aria-hidden="true">dd-mm-yyyy</span>
+          <input class="date-input" id="due-input" type="date" aria-label="Due date (optional)">
+        </label>
         <button class="add-btn" type="submit">Add task</button>
       </form>
 
