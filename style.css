@@ -1063,3 +1063,16 @@ select:focus-visible {
   .ring-wrap { flex-wrap: wrap; }
   .empty-state { margin-left: 1rem; margin-right: 1rem; }
 }
+
+/* ===== Due date field: always visible, themed popup ===== */
+.task-form .date-input {
+  min-width: 9rem;
+  color: var(--text);
+  color-scheme: light;
+}
+:root[data-theme="dark"] .task-form .date-input {
+  color-scheme: dark;
+}
+.task-form .date-input::-webkit-datetime-edit {
+  color: var(--text);
+}
