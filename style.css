@@ -1274,3 +1274,36 @@ body[data-view="calendar"] .board { display: none; }
 @media (max-width: 700px) {
   .calendar { width: calc(100% - 2rem); }
 }
+
+
+/* ===== Date field: visible dd-mm-yyyy text, real input sits invisibly on top ===== */
+.task-form .date-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+.task-form .date-field:hover,
+.task-form .date-field:focus-within {
+  background: var(--column-bg);
+}
+.date-display {
+  padding: 0.6rem 0.75rem;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.date-display.is-empty { opacity: 0.55; }
+.task-form .date-field .date-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  padding: 0;
+}
+@media (max-width: 700px) {
+  .task-form .date-field { flex: 1 1 8rem; min-width: 0; }
+}
