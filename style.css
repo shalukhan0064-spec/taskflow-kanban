@@ -1321,3 +1321,20 @@ body[data-view="calendar"] .board { display: none; }
   .task-form .date-field { flex: 1 1 9rem; min-width: 0; }
   .task-form .date-field .date-input { flex: 1; width: auto; }
 }
+
+/* ===== Due date errors and clickable calendar days ===== */
+.task-form .date-field.invalid {
+  background: var(--priority-high-bg);
+  box-shadow: 0 0 0 2px var(--priority-high-text);
+}
+.task-form .date-field.invalid .date-input { color: var(--priority-high-text); }
+
+.cal-cell:not(.blank) {
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.cal-cell:not(.blank):hover { border-color: var(--accent); }
+.cal-cell:not(.blank):focus-visible {
+  outline: 3px solid rgba(79, 120, 245, 0.6);
+  outline-offset: 2px;
+}

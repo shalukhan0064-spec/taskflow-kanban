@@ -7,7 +7,7 @@ A browser-based Kanban board built with HTML, CSS and vanilla JavaScript. No fra
 ![TaskFlow screenshot](screenshot.png)
 
 ## Features
-- Add tasks with a title, priority and optional due date (empty titles are rejected)
+- Add tasks with a title, priority and optional due date: type it as dd-mm-yyyy (it formats itself as you type), pick it from the calendar icon, or click a day in the Calendar view (empty titles and impossible dates are rejected)
 - **Drag and drop** cards between To Do, In Progress and Done; the target column highlights while you drag over it
 - ← and → buttons move tasks too, for keyboard and touch users
 - Delete tasks with a confirmation prompt; double-click a title to edit it
