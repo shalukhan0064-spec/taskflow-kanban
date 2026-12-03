@@ -43,7 +43,7 @@ const form = document.getElementById('task-form');
 const input = document.getElementById('task-input');
 const prioritySelect = document.getElementById('priority-select');
 const dueInput = document.getElementById('due-input');
-const dueDisplay = document.getElementById('due-display');
+const dueNative = document.getElementById('due-native');
 const board = document.getElementById('board');
 const searchInput = document.getElementById('search-input');
 const filterPriority = document.getElementById('filter-priority');
@@ -175,37 +175,60 @@ function isOverdue(task) {
   return isIsoDate(task.due) && task.status !== 'done' && task.due < todayISO();
 }
 
-// ---------- Due date field: shows dd-mm-yyyy ----------
-// The real <input type="date"> sits invisibly on top of a text label.
-// The label shows "dd-mm-yyyy" until a date is picked, then the picked date.
+// ---------- Due date field: type dd-mm-yyyy ----------
+// The text box is what people see and type in. The tiny calendar icon opens the
+// phone's own date picker and fills the text box. Saved dates stay YYYY-MM-DD.
 
-function updateDueDisplay() {
-  let text = 'dd-mm-yyyy';
-  let empty = true;
-  if (isIsoDate(dueInput.value)) {
-    const parts = dueInput.value.split('-'); // yyyy-mm-dd
-    text = parts[2] + '-' + parts[1] + '-' + parts[0];
-    empty = false;
-  }
-  if (dueDisplay.textContent !== text) dueDisplay.textContent = text;
-  dueDisplay.classList.toggle('is-empty', empty);
+// Turn "10122026" (or anything typed) into "10-12-2026" as the user types
+function formatDueText(raw) {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  let out = digits.slice(0, 2);
+  if (digits.length > 2) out += '-' + digits.slice(2, 4);
+  if (digits.length > 4) out += '-' + digits.slice(4);
+  return out;
 }
 
-// Phones fire different events depending on the browser, so listen to all of them
-['input', 'change', 'blur', 'focus', 'click', 'keyup'].forEach(function (name) {
-  dueInput.addEventListener(name, updateDueDisplay);
+// "dd-mm-yyyy" -> "yyyy-mm-dd", or '' if it is not a real calendar date
+function dueTextToISO(text) {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(text.trim());
+  if (!match) return '';
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  const real = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  return real && year >= 1970 ? match[3] + '-' + match[2] + '-' + match[1] : '';
+}
+
+dueInput.addEventListener('input', function () {
+  const formatted = formatDueText(dueInput.value);
+  if (formatted !== dueInput.value) dueInput.value = formatted;
+  dueInput.removeAttribute('aria-invalid');
 });
 
-// Safety net: some mobile browsers set the value without firing any event
-setInterval(updateDueDisplay, 250);
-
-// Desktop browsers only open the picker from the tiny icon, so open it on click.
-// Touch devices already open it natively, so skip them (avoids a double picker).
-dueInput.addEventListener('click', function () {
+// Picking from the calendar icon fills the text box
+function pickedDateToText() {
+  if (isIsoDate(dueNative.value)) {
+    const p = dueNative.value.split('-');
+    dueInput.value = p[2] + '-' + p[1] + '-' + p[0];
+    dueInput.removeAttribute('aria-invalid');
+  }
+}
+['input', 'change', 'blur'].forEach(function (name) {
+  dueNative.addEventListener(name, pickedDateToText);
+});
+// Desktop browsers only open the picker from the tiny browser icon, so open it on click
+dueNative.addEventListener('click', function () {
   if (window.matchMedia('(pointer: fine)').matches) {
-    try { dueInput.showPicker(); } catch (error) {}
+    try { dueNative.showPicker(); } catch (error) {}
   }
 });
+
+function resetDueField() {
+  dueInput.value = '';
+  dueNative.value = '';
+  dueInput.removeAttribute('aria-invalid');
+}
 
 // ---------- Activity, streak and badges ----------
 
@@ -304,8 +327,7 @@ function celebrate(x, y) {
     piece.addEventListener('animationend', function () { piece.remove(); });
     document.body.appendChild(piece);
   }
-}
-
+                   }
 // ---------- Cards ----------
 
 // Build one card element for a task
@@ -498,7 +520,7 @@ function updateDashboard() {
   ringPercent.textContent = percent + '%';
   legendDone.textContent = stats.done;
   legendPending.textContent = stats.pending;
-
+  
   // Weekly chart: last 7 days, today on the right
   const counts = [];
   for (let i = 6; i >= 0; i--) counts.push(activity[dateToISO(daysAgo(i))] || 0);
@@ -552,18 +574,28 @@ form.addEventListener('submit', function (event) {
     return; // ignore empty titles
   }
 
+  // The due date is optional, but if something is typed it must be a real date
+  const dueText = dueInput.value.trim();
+  const dueISO = dueText === '' ? '' : dueTextToISO(dueText);
+  if (dueText !== '' && dueISO === '') {
+    dueInput.setAttribute('aria-invalid', 'true');
+    showMessage('Please enter the due date as dd-mm-yyyy, for example 25-12-2026.', 'error');
+    dueInput.focus();
+    return;
+  }
+  showMessage('', '');
+
   const newTask = {
     id: Date.now(),
     title: title,
     priority: prioritySelect.value,
     status: 'todo'
   };
-  if (dueInput.value) newTask.due = dueInput.value;
+  if (dueISO) newTask.due = dueISO;
   tasks.push(newTask);
 
   input.value = '';
-  dueInput.value = '';
-  updateDueDisplay(); // back to the dd-mm-yyyy placeholder
+  resetDueField();
   saveTasks();
   render();
   if (document.body.dataset.view === 'reports') showView('tasks');
@@ -710,7 +742,6 @@ async function importSampleTasks() {
 }
 
 importBtn.addEventListener('click', importSampleTasks);
-
 // ---------- Clear board ----------
 
 clearBtn.addEventListener('click', function () {
@@ -824,6 +855,7 @@ calToday.addEventListener('click', function () {
   calMonth.setDate(1);
   renderCalendar();
 });
+
 // ---------- Sidebar and views ----------
 // CSS shows or hides sections based on body[data-view].
 
@@ -935,7 +967,6 @@ quoteText.textContent = QUOTES[Math.floor(Date.now() / 86400000) % QUOTES.length
 buildWeekChart();
 buildBadges();
 checkBadges(true); // unlock any badges already earned, without a pop-up
-updateDueDisplay();
 syncPriorityNav();
 render();
 
@@ -953,3 +984,4 @@ try {
     localStorage.setItem(SEEN_KEY, '1');
   }
 } catch (error) {}
+                          
